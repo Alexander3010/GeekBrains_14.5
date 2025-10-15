@@ -332,12 +332,86 @@ void ObserverDemonstration() {
     // Second update
     station.setMeasurements(-100.f, -6);
 }
+
+// паттерн Посредник
+//
+// forward declaration
+class AirTrafficControlTower;
+
+// Colleague Interface
+class Airplane {
+public:
+    virtual void requestTakeoff() = 0;
+    virtual void requestLanding() = 0;
+    virtual void notifyAirTrafficControl(const std::string& message) = 0;
+};
+
+// Mediator Interface
+class AirTrafficControlTower {
+public:
+    virtual void requestTakeoff(Airplane* airplane) = 0;
+    virtual void requestLanding(Airplane* airplane) = 0;
+};
+
+// Concrete Colleague
+class CommercialAirplane : public Airplane {
+public:
+    CommercialAirplane(AirTrafficControlTower* mediator) : mediator(mediator) {}
+
+    void requestTakeoff() override {
+        mediator->requestTakeoff(this);
+    }
+
+    void requestLanding() override {
+        mediator->requestLanding(this);
+    }
+
+    void notifyAirTrafficControl(const std::string& message) override {
+        std::cout << "Commercial Airplane: " << message << std::endl;
+    }
+private:
+    AirTrafficControlTower* mediator;
+};
+
+// Concrete Mediator
+class AirportControlTower : public AirTrafficControlTower {
+public:
+    void requestTakeoff(Airplane* airplane) override {
+        // Logic for coordinating takeoff
+        airplane->notifyAirTrafficControl("Requesting takeoff clearance.");
+    }
+
+    void requestLanding(Airplane* airplane) override {
+        // Logic for coordinating landing
+        airplane->notifyAirTrafficControl("Requesting landing clearance.");
+    }
+};
+
+void MediatorDemonstration(){
+    // Instantiate the Mediator (Airport Control Tower)
+    AirTrafficControlTower* controlTower = new AirportControlTower();
+
+    // Instantiate Concrete Colleagues (Commercial Airplanes)
+    Airplane* airplane1 = new CommercialAirplane(controlTower);
+    Airplane* airplane2 = new CommercialAirplane(controlTower);
+
+    // Set up the association between Concrete Colleagues and the Mediator
+    airplane1->requestTakeoff();
+    airplane2->requestLanding();
+
+    delete controlTower;
+    delete airplane1;
+    delete airplane2;
+}
+
+//
+
 int main()
 {
     std::string input;
     while (true) {
         std::cout << "\n\tEnter 1-5 to check pattern:\n1 - Command\n2 - State"
-            << "\n3 - Visitor\n4 - Observer\n5 - Exit\n";
+            << "\n3 - Visitor\n4 - Observer\n5 - Mediator\n6 - Exit\n";
         std::cin >> input;
         if (input == "1") {
             CommandDemonstration();
@@ -352,6 +426,9 @@ int main()
             ObserverDemonstration();
         }
         else if (input == "5") {
+            MediatorDemonstration();
+        }
+        else if (input == "6") {
             return 0;
         }
         else {
